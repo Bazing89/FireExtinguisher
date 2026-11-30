@@ -24,8 +24,8 @@ CMD=$1; IP=$2
 [ -n "$CMD" ] && [ -n "$IP" ] || { sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 case "$IP" in *:*|emulator-*) ;; *) IP=$IP:5555 ;; esac
 
-PKG=com.fireframe.home
-SVC=$PKG/$PKG.HomeService
+PKG=com.fireframe.personal
+SVC=$PKG/com.fireframe.home.HomeService
 LOG=disabled.txt # what debloat turned off, so undo can turn it back on (also kept on the TV)
 TVLOG=/data/local/tmp/fireframe-disabled.txt
 
@@ -112,6 +112,19 @@ home_off() {
 do_install() {
   [ -f out/fireframe.apk ] || ./build.sh
   "$ADB" -s "$IP" install -r out/fireframe.apk
+  tv pm enable "$PKG" >/dev/null
+  if tv pm list packages -e com.fireframe.home | grep -q -x package:com.fireframe.home; then
+    tv touch /data/local/tmp/fireframe-personal-original-enabled
+    tv pm disable-user --user 0 com.fireframe.home >/dev/null
+  fi
+  tv appops set "$PKG" GET_USAGE_STATS allow
+  listeners=$(tv settings get secure enabled_notification_listeners)
+  listener=$PKG/com.fireframe.home.RecentMedia
+  case "$listeners" in
+    *"$listener"*) ;;
+    ""|null) tv settings put secure enabled_notification_listeners "$listener" ;;
+    *) tv settings put secure enabled_notification_listeners "$listeners:$listener" ;;
+  esac
   home_on
   if [ "$(tv getprop ro.build.version.sdk)" -ge 26 ]; then
     tv appops set $PKG REQUEST_INSTALL_PACKAGES allow # so "Update" in FireFrame's settings can install updates
@@ -121,7 +134,7 @@ do_install() {
     tv appops set $PKG SYSTEM_ALERT_WINDOW allow
     tv am force-stop $PKG # READ_LOGS takes effect on the next start
   fi
-  tv am start -n $PKG/.MainActivity >/dev/null 2>&1
+  tv am start -n $PKG/com.fireframe.home.MainActivity >/dev/null 2>&1
   echo "FireFrame is on the TV. Press Home on the remote to check it comes back."
 }
 
@@ -205,7 +218,7 @@ setup)
   pick labels "App names" "Names under the apps. Default: always." always=Always focus="Only under the selected app" never=Never
   pick hud "Quick menu (Beta)" "A long press on Home opens FireFrame's own menu instead of Amazon's (Profiles, Apps, Sleep, Mirror display, Settings). New: Amazon's menu may flash for a moment first. Off leaves Amazon's menu alone. Default: off." off=Off on=On
   if [ -n "$chosen" ]; then
-    tv am start -W -n $PKG/.MainActivity --es set "$chosen" >/dev/null 2>&1
+    tv am start -W -n $PKG/com.fireframe.home.MainActivity --es set "$chosen" >/dev/null 2>&1
     echo "Set: $chosen"
   fi
   printf '\n== Weather ==\nShows the weather under the clock. The city'"'"'s coordinates go to open-meteo.com (a free service) about every 30 minutes, which shows the TV'"'"'s IP address to it. Default: off.\n'
@@ -291,7 +304,7 @@ wallpaper)
     done
     [ $n -gt 0 ] || { echo "No .jpg or .png photos in $3" >&2; exit 1; }
     tv chmod -R a+rX $TVDIR
-    tv am start -W -n $PKG/.MainActivity --es fromdir $TVDIR $slide >/dev/null 2>&1
+    tv am start -W -n $PKG/com.fireframe.home.MainActivity --es fromdir $TVDIR $slide >/dev/null 2>&1
     sleep 2
     tv rm -rf $TVDIR
     echo "$n photos set. The picture button on FireFrame cycles through them and the built-in ones."
@@ -302,7 +315,7 @@ wallpaper)
     TVTMP=/data/local/tmp/fireframe-wallpaper.jpg
     "$ADB" -s "$IP" push "$tmp/wallpaper.jpg" $TVTMP >/dev/null
     tv chmod 644 $TVTMP
-    tv am start -W -n $PKG/.MainActivity --es from $TVTMP --es wallpaper custom $slide >/dev/null 2>&1
+    tv am start -W -n $PKG/com.fireframe.home.MainActivity --es from $TVTMP --es wallpaper custom $slide >/dev/null 2>&1
     sleep 1 # -W doesn't wait when the app is already in front
     tv rm -f $TVTMP
     echo "Wallpaper set. The picture button on FireFrame switches between it and the built-in ones."
@@ -315,8 +328,27 @@ weather)
   connect
   city=$(printf '%s' "$3" | tr -d "'\"\\\$\`")
   # The TV looks the city up on open-meteo.com (a free weather service) and shows the weather under the clock.
-  tv am start -W -n $PKG/.MainActivity --es weather_city "'$city'" >/dev/null 2>&1
+  tv am start -W -n $PKG/com.fireframe.home.MainActivity --es weather_city "'$city'" >/dev/null 2>&1
   echo "Weather for $city is set. Look under the clock in a few seconds. Off: ./fireframe.sh weather <tv-ip> off"
+  ;;
+
+personal-undo)
+  connect
+  home_off
+  listeners=$(tv settings get secure enabled_notification_listeners)
+  rest=$(echo "$listeners" | tr ':' '\n' | grep -v -x "$PKG/com.fireframe.home.RecentMedia" | grep -v -x null | paste -sd: - || true)
+  if [ -n "$rest" ]; then tv settings put secure enabled_notification_listeners "$rest"
+  else tv settings delete secure enabled_notification_listeners >/dev/null; fi
+  tv appops set "$PKG" GET_USAGE_STATS deny
+  tv pm revoke "$PKG" android.permission.READ_LOGS >/dev/null 2>&1 || true
+  tv am force-stop "$PKG"
+  tv pm disable-user --user 0 "$PKG"
+  if [ "$(tv test -f /data/local/tmp/fireframe-personal-original-enabled '&&' echo yes)" = yes ]; then
+    tv pm enable com.fireframe.home
+    tv rm /data/local/tmp/fireframe-personal-original-enabled
+    tv am start -n com.fireframe.home/.MainActivity >/dev/null
+  fi
+  echo "Personal UI disabled; original launcher restored. Streaming apps were not changed."
   ;;
 
 undo)

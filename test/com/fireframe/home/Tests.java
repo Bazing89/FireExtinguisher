@@ -9,6 +9,12 @@ public class Tests {
     }
 
     public static void main(String[] args) {
+        check("Prime brand is not viewing history", !TitleRules.usable("PrimeVideo", "Prime Video"));
+        check("Netflix brand is not viewing history", !TitleRules.usable("NETFLIX", "Netflix"));
+        check("Empty metadata is ignored", !TitleRules.usable("  ", "Prime Video") && !TitleRules.usable(null, "Netflix"));
+        check("Real title is retained", TitleRules.usable("Fallout: The Beginning", "Prime Video"));
+        check("A brand within a real title is allowed", TitleRules.usable("The Netflix Effect", "Netflix"));
+        check("Non-English titles are retained", TitleRules.usable("東京物語", "Netflix"));
         // Version.newer
         check("1.10.0 is newer than 1.9.2", Version.newer("1.10.0", "1.9.2"));
         check("1.9.2 is not newer than 1.10.0", !Version.newer("1.9.2", "1.10.0"));

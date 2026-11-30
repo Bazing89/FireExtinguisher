@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><gradient android:angle="0" android:startColor="#030507" android:endColor="#152D49" /></shape></item>
+    <item android:width="140dp" android:height="140dp" android:gravity="center">
+        <bitmap android:src="@drawable/profile_avatar" android:gravity="fill" />
+    </item>
+</layer-list>

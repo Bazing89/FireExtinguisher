@@ -107,6 +107,7 @@ final class Wallpapers {
     List<String> choices() {
         String src = s.prefs.getString("bg_source", "all");
         List<String> c = new ArrayList<>();
+        if (src.equals("gradient")) { c.add("gradient"); return c; }
         if (src.equals("all") || src.equals("photos")) {
             File f = customWallpaper();
             if (f != null && f.exists()) c.add(CUSTOM);
@@ -207,6 +208,16 @@ final class Wallpapers {
     }
 
     Bitmap decode(String key) {
+        if (key.equals("gradient")) {
+            Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c = new android.graphics.Canvas(b);
+            android.graphics.Paint p = new android.graphics.Paint();
+            p.setShader(new android.graphics.LinearGradient(0, 0, 1920, 0,
+                    new int[] {0xFF030507, 0xFF080F1B, 0xFF152D49},
+                    new float[] {0, .5f, 1}, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, 1920, 1080, p);
+            return b;
+        }
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inJustDecodeBounds = true;

@@ -97,7 +97,7 @@ public class HomeScreen extends FrameLayout {
     static final Set<String> HIDDEN = new HashSet<>(Arrays.asList(
         HomeService.AMAZON_HOME, "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx",
         "com.google.android.leanbacklauncher",
-        "com.amazon.ftv.profilepicker", "com.amazon.ftv.screensaver", "com.amazon.ssm",
+        "com.fireframe.home", "com.fireframe.personal", "com.amazon.ftv.profilepicker", "com.amazon.ftv.screensaver", "com.amazon.ssm",
         "com.amazon.vizzini.ftvcds", "com.android.providers.downloads.ui"));
 
     static final int DOCK = 0, DRAWER = 1, FOLDER = 2, PICK = 3; // where an app's tile is shown; PICK: choosing apps for a folder
@@ -124,6 +124,7 @@ public class HomeScreen extends FrameLayout {
     final QuickMenu hud = new QuickMenu(this);
     final Folders folders = new Folders(this);
     final Welcome welcome = new Welcome(this);
+    final PersonalHome personal = new PersonalHome(this);
     final List<ObjectAnimator> wiggles = new ArrayList<>(); // tiles wiggling while their menu is open
     final List<View> wiggling = new ArrayList<>();
     TextView moveHint;
@@ -170,6 +171,10 @@ public class HomeScreen extends FrameLayout {
         super(c);
         ctx = c;
         prefs = ctx.getSharedPreferences("fireframe", Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("personal_initialized", false)) prefs.edit()
+                .putBoolean("personal_initialized", true).putString("bg_source", "gradient")
+                .putString("clock", "12").putString("date", "on").putString("welcome", "shown")
+                .putString("update_check", "off").apply();
         L.lang = prefs.getString("lang", "auto");
         pm = ctx.getPackageManager();
         DisplayMetrics dm = new DisplayMetrics();
@@ -204,7 +209,7 @@ public class HomeScreen extends FrameLayout {
         clock = new TextView(ctx);
         style(clock, 66, medium);
         clock.setShadowLayer(px(16), 0, px(2), 0x40000000);
-        base.addView(clock, at(140, 60, -2, -2));
+        base.addView(clock, at(270, 60, -2, -2));
 
         // Under the clock: the date and the weather, if they're turned on in the settings.
         dateLine = new TextView(ctx);
@@ -212,7 +217,7 @@ public class HomeScreen extends FrameLayout {
         dateLine.setAlpha(0.85f);
         dateLine.setShadowLayer(px(10), 0, px(1), 0x80000000);
         dateLine.setVisibility(View.GONE);
-        base.addView(dateLine, at(142, 140, -2, -2));
+        base.addView(dateLine, at(272, 140, -2, -2));
 
         // Top right: night mode (when turned on in the settings), wallpaper, all apps, settings.
         moonBtn = addIconView(new HudIcon(this, QuickMenu.HUD_SLEEP), 1920 - 140 - 76 * 4 - 24 * 3, new View.OnClickListener() {
@@ -227,6 +232,7 @@ public class HomeScreen extends FrameLayout {
         settingsBtn = addIcon("settings", 1920 - 140 - 76, new View.OnClickListener() {
             @Override public void onClick(View v) { openSettingsMenu(v); }
         });
+        personal.build();
         fixTopFocus();
 
         caption = new TextView(ctx);
@@ -369,7 +375,9 @@ public class HomeScreen extends FrameLayout {
         Updater.check(ctx, () -> showCaption(String.format(L.t("FireFrame %s is out. Update it from Settings, top right."), Updater.available(ctx))));
         if (reset) while (!layers.isEmpty()) closeLayer();
         if (!wall.wallpaperKey().equals(wall.shownWallpaper) || wall.seenPhotoVersion != Wallpapers.photoVersion) wall.showWallpaper(wall.wallpaperKey());
-        if ((appsChanged || seenDockVersion != dockVersion || builtTileW != tileW()) && layers.isEmpty()) buildDock();
+        personal.refresh();
+        if (reset) lastDock = 0;
+        if (layers.isEmpty()) buildDock();
         if (!layers.isEmpty() || dockRow.getChildCount() == 0) return;
         View f = findFocus();
         // Both copies keep focus on the same dock app, so swapping one for the other can't be seen.
@@ -430,15 +438,15 @@ public class HomeScreen extends FrameLayout {
     }
 
     List<String> dockApps(Map<String, String> apps) {
-        List<String> out = new ArrayList<>();
+        List<String> out = personal.recentApps(apps);
         String saved = prefs.getString("dock", null);
         if (saved != null) {
             for (String p : saved.split(",")) {
-                if (p.startsWith(Folders.FOLDER_PREFIX) ? !folders.folderApps(p, apps).isEmpty() : apps.containsKey(p)) out.add(p); // empty folders go
+                if (p.startsWith(Folders.FOLDER_PREFIX) ? !folders.folderApps(p, apps).isEmpty() : apps.containsKey(p)) { if (!out.contains(p)) out.add(p); } // empty folders go
             }
             return out;
         }
-        for (String p : DEFAULT_DOCK) if (apps.containsKey(p) && !out.contains(p)) out.add(p);
+        for (String p : DEFAULT_DOCK) if (out.size() < 8 && apps.containsKey(p) && !out.contains(p)) out.add(p);
         for (String p : apps.keySet()) {
             if (out.size() >= 6) break;
             if (!out.contains(p) && !isSystem(p)) out.add(p);
@@ -549,6 +557,7 @@ public class HomeScreen extends FrameLayout {
         r.add(0, p);
         if (r.size() > 12) r = r.subList(0, 12);
         prefs.edit().putString("recent_apps", TextUtils.join(",", r)).apply();
+        dockVersion++;
     }
 
     void launch(final String p, String label) {
@@ -765,7 +774,7 @@ public class HomeScreen extends FrameLayout {
     // Left of the first button and right of the last one (the night mode button comes and goes) stay in the row.
     void fixTopFocus() {
         View first = null, last = null;
-        for (View v : new View[] {moonBtn, imageBtn, gridBtn, settingsBtn}) {
+        for (View v : new View[] {personal.profile, moonBtn, imageBtn, gridBtn, settingsBtn}) {
             v.setNextFocusLeftId(View.NO_ID);
             v.setNextFocusRightId(View.NO_ID);
             if (v.getVisibility() == View.VISIBLE) {

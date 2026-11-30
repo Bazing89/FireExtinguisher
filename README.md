@@ -1,3 +1,15 @@
+## Personal UI fork
+
+This fork installs as **FireFrame Personal** (`com.fireframe.personal`) alongside upstream FireFrame. It uses the supplied cleaned glitch avatar, a brief branded launch screen, a subtle left-to-right midnight-blue gradient, a recently used app dock, and a local recently watched shelf. Select **Midnight blue** under Background to restore the gradient after changing wallpapers.
+
+`./build.sh` builds with your local signing key. `./fireframe.sh install <ip>` installs Personal, enables usage access and the playback metadata listener, and disables the original FireFrame to avoid two Home-button watchers. No streaming apps are disabled. `./fireframe.sh personal-undo <ip>` disables Personal, removes its usage/listener access, and restores the original FireFrame if it was enabled before installation. Keep `key.jks` private for future updates.
+
+The dock uses local app usage timestamps (with launcher-recorded recents as a fallback). The center shelf captures title and artwork only from active Android media sessions of launchable apps. It does not read notification text or send history off the device. **It does not import Netflix or Prime account history, and those apps may not share their titles.** Existing history and exact cross-app resume positions are unavailable; shelf cards open the source app. Clear locally collected titles in **FireFrame settings → Clear watch history**. Weather, remote wallpapers, and automatic update checks start off. The updater points at this fork.
+
+Avatar: edited with the built-in imagegen tool from the user's supplied image. Prompt: preserve the centered black bust and faceless glitch silhouette, cyan/magenta streaks, white circular backdrop and charcoal surround; remove watermark lettering and pencil badge; reconstruct a crisp square TV avatar without text. Asset: `app/res/drawable/profile_avatar.png`.
+
+---
+
 <div align="center">
 
 <img src="docs/icon.svg" width="128" alt="FireFrame">

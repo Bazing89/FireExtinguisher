@@ -27,7 +27,7 @@ final class Look {
         if (clockSize == size) return;
         clockSize = size;
         s.clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, s.px(size));
-        s.dateLine.setLayoutParams(s.at(142, 74 + size, -2, -2));
+        s.dateLine.setLayoutParams(s.at(272, 74 + size, -2, -2));
     }
 
     boolean inNightWindow() {

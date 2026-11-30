@@ -68,8 +68,8 @@ final class SettingsPages {
         new Setting("temp", "Temperature", "auto", new String[] {"auto", "c", "f"}, new String[] {"Auto", "°C", "°F"}),
     };
     static final Setting[] BACKGROUND_SETTINGS = {
-        new Setting("bg_source", "Wallpaper source", "all", new String[] {"all", "builtin", "photos", "wiki", "nasa"},
-                new String[] {"All", "Built-in", "My photos", "Wikimedia daily", "NASA daily"}),
+        new Setting("bg_source", "Wallpaper source", "all", new String[] {"gradient", "all", "builtin", "photos", "wiki", "nasa"},
+                new String[] {"Midnight blue", "All", "Built-in", "My photos", "Wikimedia daily", "NASA daily"}),
         new Setting("slide", "Slideshow", "0", SLIDE_VALUES, new String[] {"Off", "1 min", "5 min", "15 min", "1 hour"}),
     };
     static final Setting[] NIGHT_SETTINGS = {
@@ -98,6 +98,7 @@ final class SettingsPages {
         new Setting("clock", "Clock", "auto", new String[] {"auto", "12", "24"}, new String[] {"Auto", "12-hour", "24-hour"}),
         new Setting("clock_size", "Clock size", "normal", new String[] {"small", "normal", "large"}, new String[] {"Small", "Normal", "Large"}),
         new Setting("date", "Date", "off", OFF_ON, OFF_ON_SHOWN),
+        new Setting("clear_watch_history", "Clear watch history", "", null, null),
         new Setting("Weather", WEATHER_SETTINGS),
         new Setting("Background", BACKGROUND_SETTINGS),
         new Setting("Night mode", NIGHT_SETTINGS),
@@ -114,7 +115,7 @@ final class SettingsPages {
             int n = s.hiddenMap().size();
             return n == 0 ? "›" : String.valueOf(n);
         }
-        if ("welcome_open".equals(st.key)) return "›";
+        if ("welcome_open".equals(st.key) || "clear_watch_history".equals(st.key)) return "›";
         if ("update_now".equals(st.key)) return checkStatus != null ? checkStatus : currentVersion();
         if ("update_install".equals(st.key)) return installStatus != null ? installStatus : Updater.available(s.ctx);
         if (st.values == null) {
@@ -207,6 +208,12 @@ final class SettingsPages {
                     openSettingsPage(st.label, st.sub, v, false);
                 } else if ("hidden_apps_open".equals(st.key)) {
                     s.openHidden(v);
+                } else if ("clear_watch_history".equals(st.key)) {
+                    s.prefs.edit().remove("watch_history").apply();
+                    java.io.File[] files = s.ctx.getFilesDir().listFiles();
+                    if (files != null) for (java.io.File f : files) if (f.getName().startsWith("watch-")) f.delete();
+                    s.personal.refresh();
+                    android.widget.Toast.makeText(s.ctx, "Watch history cleared", android.widget.Toast.LENGTH_SHORT).show();
                 } else if ("welcome_open".equals(st.key)) {
                     s.welcome.start();
                 } else if ("update_now".equals(st.key)) {
