@@ -23,11 +23,11 @@ final class Look {
 
     // The clock's size, and the date and weather line under it, which moves with it.
     void applyClockSize() {
-        int size = "small".equals(s.prefs.getString("clock_size", "normal")) ? 54 : "large".equals(s.prefs.getString("clock_size", "normal")) ? 84 : 66;
+        int size = "small".equals(s.prefs.getString("clock_size", "normal")) ? 34 : "large".equals(s.prefs.getString("clock_size", "normal")) ? 48 : 40;
         if (clockSize == size) return;
         clockSize = size;
         s.clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, s.px(size));
-        s.dateLine.setLayoutParams(s.at(272, 74 + size, -2, -2));
+        s.dateLine.setLayoutParams(s.at(1360, 74 + size, 440, 42));
     }
 
     boolean inNightWindow() {

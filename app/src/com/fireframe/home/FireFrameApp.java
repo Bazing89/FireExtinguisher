@@ -7,14 +7,6 @@ public class FireFrameApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        // Fire OS may unbind notification listeners during an APK update or force-stop.
-        // Ask the system to reconnect only when the user has granted listener access.
-        if (android.os.Build.VERSION.SDK_INT >= 24) {
-            try {
-                android.service.notification.NotificationListenerService.requestRebind(
-                        new android.content.ComponentName(this, RecentMedia.class));
-            } catch (SecurityException ignored) { }
-        }
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, ex) -> {
             try {

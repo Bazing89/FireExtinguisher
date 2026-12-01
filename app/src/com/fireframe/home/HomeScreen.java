@@ -135,7 +135,7 @@ public class HomeScreen extends FrameLayout {
         @Override public void run() {
             String clockPref = prefs.getString("clock", "auto");
             boolean h24 = "24".equals(clockPref) || ("auto".equals(clockPref) && android.text.format.DateFormat.is24HourFormat(ctx));
-            clock.setText(android.text.format.DateFormat.format(h24 ? "H:mm" : "h:mm", new java.util.Date()));
+            clock.setText(android.text.format.DateFormat.format(h24 ? "H:mm" : "h:mm a", new java.util.Date()));
             wall.maybeSlide();
             look.applyNight();
             wall.fetchDaily();
@@ -182,6 +182,9 @@ public class HomeScreen extends FrameLayout {
         screenW = Math.max(dm.widthPixels, dm.heightPixels);
         screenH = Math.min(dm.widthPixels, dm.heightPixels);
         s = screenW / 1920f; // laid out at 1920x1080, scaled to the real screen
+        if (!prefs.getBoolean("cinematic_layout", false)) prefs.edit()
+                .putBoolean("cinematic_layout",true).putString("clock","12").putString("date","on")
+                .putString("bg_source","gradient").putString("dock_size","compact").putString("labels","never").apply();
         medium = Typeface.createFromAsset(ctx.getAssets(), "fonts/Inter-Medium.ttf");
         semibold = Typeface.createFromAsset(ctx.getAssets(), "fonts/Inter-SemiBold.ttf");
 
@@ -207,17 +210,19 @@ public class HomeScreen extends FrameLayout {
         root.addView(nightScrim, new FrameLayout.LayoutParams(-1, -1));
 
         clock = new TextView(ctx);
-        style(clock, 66, medium);
+        style(clock, 40, medium);
+        clock.setGravity(Gravity.RIGHT);
         clock.setShadowLayer(px(16), 0, px(2), 0x40000000);
-        base.addView(clock, at(270, 60, -2, -2));
+        base.addView(clock, at(1430, 60, 370, 58));
 
         // Under the clock: the date and the weather, if they're turned on in the settings.
         dateLine = new TextView(ctx);
-        style(dateLine, 28, medium);
+        style(dateLine, 24, medium);
+        dateLine.setGravity(Gravity.RIGHT);
         dateLine.setAlpha(0.85f);
         dateLine.setShadowLayer(px(10), 0, px(1), 0x80000000);
         dateLine.setVisibility(View.GONE);
-        base.addView(dateLine, at(272, 140, -2, -2));
+        base.addView(dateLine, at(1360, 118, 440, 42));
 
         // Top right: night mode (when turned on in the settings), wallpaper, all apps, settings.
         moonBtn = addIconView(new HudIcon(this, QuickMenu.HUD_SLEEP), 1920 - 140 - 76 * 4 - 24 * 3, new View.OnClickListener() {
@@ -240,8 +245,8 @@ public class HomeScreen extends FrameLayout {
         caption.setAlpha(0);
         caption.setShadowLayer(px(10), 0, px(1), 0x80000000);
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT);
-        clp.topMargin = px(158);
-        clp.rightMargin = px(140);
+        clp.topMargin = px(1020);
+        clp.rightMargin = px(120);
         base.addView(caption, clp);
 
         // While a dock tile is being moved: what the remote does.
@@ -360,7 +365,9 @@ public class HomeScreen extends FrameLayout {
         // would jump from the dock back to where it was: so the app does the overlay's reset too.
         setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
         long now = System.currentTimeMillis();
-        if (reset) homeResetAt = now;
+        String desiredZone = PersonalHome.focusZone;
+        boolean handoff = !reset && ctx instanceof Activity && now - homeResetAt < 15000;
+        if (reset) { homeResetAt = now; desiredZone = "dock"; PersonalHome.focusZone = "dock"; }
         else if (ctx instanceof Activity && now - homeResetAt < 15000) {
             reset = true;
             homeResetAt = 0;
@@ -376,9 +383,10 @@ public class HomeScreen extends FrameLayout {
         if (reset) while (!layers.isEmpty()) closeLayer();
         if (!wall.wallpaperKey().equals(wall.shownWallpaper) || wall.seenPhotoVersion != Wallpapers.photoVersion) wall.showWallpaper(wall.wallpaperKey());
         personal.refresh();
-        if (reset) lastDock = 0;
+        if (reset && !handoff) lastDock = 0;
         if (layers.isEmpty()) buildDock();
         if (!layers.isEmpty() || dockRow.getChildCount() == 0) return;
+        if (personal.restoreFocus(desiredZone)) return;
         View f = findFocus();
         // Both copies keep focus on the same dock app, so swapping one for the other can't be seen.
         if (reset || f == null || f.getParent() == dockRow) {
@@ -386,6 +394,18 @@ public class HomeScreen extends FrameLayout {
             dockRow.getChildAt(Math.min(lastDock, dockRow.getChildCount() - 1)).requestFocus();
             snap = false;
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) post(() -> {
+            // Android restores the Activity's previous child after onResume. Restore the
+            // user's live overlay selection after that framework handoff has finished.
+            if (!hasWindowFocus() || !layers.isEmpty()) return;
+            if (!personal.restoreFocus(PersonalHome.focusZone) && dockRow != null && dockRow.getChildCount() > 0)
+                dockRow.getChildAt(Math.min(lastDock,dockRow.getChildCount()-1)).requestFocus();
+        });
     }
 
     @Override
@@ -404,7 +424,11 @@ public class HomeScreen extends FrameLayout {
             if (e.getAction() == KeyEvent.ACTION_UP && !layers.isEmpty()) closeLayer();
             return true; // home screen: nothing behind it
         }
-        return super.dispatchKeyEvent(e);
+        boolean handled = super.dispatchKeyEvent(e);
+        if (e.getAction() == KeyEvent.ACTION_DOWN && (e.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP
+                || e.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN || e.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT
+                || e.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT)) post(personal::noteUserFocus);
+        return handled;
     }
 
     // The keys a move does not take come here, to the usual handling.
@@ -444,9 +468,10 @@ public class HomeScreen extends FrameLayout {
             for (String p : saved.split(",")) {
                 if (p.startsWith(Folders.FOLDER_PREFIX) ? !folders.folderApps(p, apps).isEmpty() : apps.containsKey(p)) { if (!out.contains(p)) out.add(p); } // empty folders go
             }
+            if (out.size() > 6) return new ArrayList<>(out.subList(0, 6));
             return out;
         }
-        for (String p : DEFAULT_DOCK) if (out.size() < 8 && apps.containsKey(p) && !out.contains(p)) out.add(p);
+        for (String p : DEFAULT_DOCK) if (out.size() < 6 && apps.containsKey(p) && !out.contains(p)) out.add(p);
         for (String p : apps.keySet()) {
             if (out.size() >= 6) break;
             if (!out.contains(p) && !isSystem(p)) out.add(p);
@@ -464,8 +489,8 @@ public class HomeScreen extends FrameLayout {
 
     // Dock size, in the 1920x1080 layout. Compact fits a seventh app on the dock.
     boolean compact() { return "compact".equals(prefs.getString("dock_size", "normal")); }
-    int tileW() { return compact() ? 240 : 288; }
-    int tileH() { return compact() ? 168 : 200; }
+    int tileW() { return 120; }
+    int tileH() { return 120; }
 
     void saveDock() {
         // Hidden apps aren't in the shown dock, but they keep a place in the saved one: shown again, they are back on the dock.
@@ -498,7 +523,9 @@ public class HomeScreen extends FrameLayout {
             add.setOnClickListener(folders::openDockPicker);
             dockRow.addView(add, new LinearLayout.LayoutParams(px(tileW()), px(tileH())));
         }
+        personal.finishDock();
         fixDockEdges();
+        personal.wireFocus();
         if (layers.isEmpty()) dockRow.getChildAt(Math.min(keep, dockRow.getChildCount() - 1)).requestFocus();
     }
 
@@ -508,8 +535,8 @@ public class HomeScreen extends FrameLayout {
     // centred and only as wide as its tiles. The quick menu uses it too, so both docks are the same size.
     int[] dockBox(int tiles) {
         int h = tileH() + 30;
-        int w = dockFit() ? Math.min(1800, Math.max(1, tiles) * tileW() + 30) : 1720; // 1800 leaves room for six full tiles
-        return new int[] {(1920 - w) / 2, 910 - h, w, h};
+        int w = Math.min(6, Math.max(1, tiles)) * tileW() + 228; // 1800 leaves room for six full tiles
+        return new int[] {(1920 - w) / 2, 1005 - h, w, h};
     }
 
     // The dock's place. A change of width glides smoothly, always around the centre.
@@ -586,6 +613,7 @@ public class HomeScreen extends FrameLayout {
     // ---- Tiles ----
 
     View tile(final String p, String label, int w, int h, final int where, final String folder) {
+        if (where == DOCK && !p.startsWith(Folders.FOLDER_PREFIX)) return personal.appTile(p, label);
         FrameLayout t = focusTile(32, 1.04f);
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -733,7 +761,7 @@ public class HomeScreen extends FrameLayout {
         t.setBackground(pill);
         final ObjectAnimator[] fading = new ObjectAnimator[1];
         t.setOnFocusChangeListener((v, has) -> {
-            if (has && t.getParent() == dockRow) lastDock = dockRow.indexOfChild(t);
+            // User focus is recorded by dispatchKeyEvent, so automatic window focus cannot overwrite it.
             // The old highlight fades out quickly and the new one comes in just after, so two neighbours
             // are never lit at the same time.
             if (fading[0] != null) fading[0].cancel(); // a delayed fade-in must not outlive a quick focus change

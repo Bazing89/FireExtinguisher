@@ -4,5 +4,7 @@ set -e
 cd "$(dirname "$0")"
 rm -rf out/test; mkdir -p out/test
 S=app/src/com/fireframe/home
-javac -encoding UTF-8 -d out/test $S/TitleRules.java $S/Version.java $S/Wmo.java $S/L.java $S/CrashMath.java $S/Pictures.java $S/CsvList.java $S/NightMath.java test/com/fireframe/home/Tests.java
+javac -encoding UTF-8 -d out/test $S/CatalogParser.java $S/TitleRules.java $S/Version.java $S/Wmo.java $S/L.java $S/CrashMath.java $S/Pictures.java $S/CsvList.java $S/NightMath.java test/com/fireframe/home/Tests.java test/com/fireframe/home/CatalogTests.java
 java -cp out/test com.fireframe.home.Tests
+
+java -cp out/test com.fireframe.home.CatalogTests
