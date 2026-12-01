@@ -186,6 +186,7 @@ final class Wallpapers {
 
     // Shows a photo as the wallpaper. When another one is on screen, the new one fades in over it.
     void setPhoto(final Bitmap photo) {
+        if (s.ambient != null) s.ambient.invalidate();
         s.wallFade.animate().cancel(); // a fade still running ends first, and puts its photo in wallView
         if (s.wallView.getDrawable() == null || !s.isShown()) {
             s.wallView.setImageBitmap(photo);

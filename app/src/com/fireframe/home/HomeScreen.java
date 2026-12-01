@@ -115,6 +115,7 @@ public class HomeScreen extends FrameLayout {
     FrameLayout root, base;
     ImageView wallView, wallFade; // wallFade fades the next photo in over wallView
     GlassView glass;
+    AmbientBackdrop ambient;
     LinearLayout dockRow;
     TextView caption, clock, dateLine;
     final SettingsPages settings = new SettingsPages(this);
@@ -161,6 +162,7 @@ public class HomeScreen extends FrameLayout {
     final BroadcastReceiver packagesChanged = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             appsChanged = true;
+            AppVisuals.clear();
             if (hasWindowFocus() && layers.isEmpty()) buildDock();
         }
     };
@@ -185,11 +187,15 @@ public class HomeScreen extends FrameLayout {
         if (!prefs.getBoolean("cinematic_layout", false)) prefs.edit()
                 .putBoolean("cinematic_layout",true).putString("clock","12").putString("date","on")
                 .putString("bg_source","gradient").putString("dock_size","compact").putString("labels","never").apply();
+        if (!prefs.getBoolean("adaptive_ui",false)) prefs.edit().putBoolean("adaptive_ui",true)
+                .putString("labels","always").putString("drawer_labels","on").apply();
         medium = Typeface.createFromAsset(ctx.getAssets(), "fonts/Inter-Medium.ttf");
         semibold = Typeface.createFromAsset(ctx.getAssets(), "fonts/Inter-SemiBold.ttf");
 
         root = this;
         root.setBackgroundColor(0xFF000000);
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
         wallView = new ImageView(ctx);
         wallView.setScaleType(ImageView.ScaleType.CENTER_CROP);
         root.addView(wallView, new FrameLayout.LayoutParams(-1, -1));
@@ -197,11 +203,15 @@ public class HomeScreen extends FrameLayout {
         wallFade.setScaleType(ImageView.ScaleType.CENTER_CROP);
         wallFade.setAlpha(0f);
         root.addView(wallFade, new FrameLayout.LayoutParams(-1, -1));
+        ambient = new AmbientBackdrop(this,false);
+        root.addView(ambient,new FrameLayout.LayoutParams(-1,-1));
         View scrim = new View(ctx);
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x66000000, 0}));
         root.addView(scrim, new FrameLayout.LayoutParams(-1, px(300)));
 
         base = new FrameLayout(ctx);
+        base.setClipChildren(false);
+        base.setClipToPadding(false);
         root.addView(base, new FrameLayout.LayoutParams(-1, -1));
         // Night mode: a dark, warm veil over everything, kept on top of the menus too.
         nightScrim = new View(ctx);
@@ -416,7 +426,7 @@ public class HomeScreen extends FrameLayout {
                 && e.getAction() == KeyEvent.ACTION_DOWN && (e.getFlags() & KeyEvent.FLAG_LONG_PRESS) != 0 && layers.isEmpty()) {
             View f = findFocus();
             if (f != null && f.getParent() == dockRow) {
-                move.startMove(f);
+                f.performLongClick();
                 return true;
             }
         }
@@ -489,8 +499,8 @@ public class HomeScreen extends FrameLayout {
 
     // Dock size, in the 1920x1080 layout. Compact fits a seventh app on the dock.
     boolean compact() { return "compact".equals(prefs.getString("dock_size", "normal")); }
-    int tileW() { return 120; }
-    int tileH() { return 120; }
+    int tileW() { return compact() ? 132 : 148; }
+    int tileH() { return 132; }
 
     void saveDock() {
         // Hidden apps aren't in the shown dock, but they keep a place in the saved one: shown again, they are back on the dock.
@@ -534,9 +544,9 @@ public class HomeScreen extends FrameLayout {
     // Where a dock for this many tiles sits, in the 1920x1080 layout: the full width, or with "Dynamic dock" on,
     // centred and only as wide as its tiles. The quick menu uses it too, so both docks are the same size.
     int[] dockBox(int tiles) {
-        int h = tileH() + 30;
-        int w = Math.min(6, Math.max(1, tiles)) * tileW() + 228; // 1800 leaves room for six full tiles
-        return new int[] {(1920 - w) / 2, 1005 - h, w, h};
+        int h = tileH() + 24;
+        int w = Math.min(6, Math.max(1, tiles)) * tileW() + 222; // 1800 leaves room for six full tiles
+        return new int[] {(1920 - w) / 2, 1030 - h, w, h};
     }
 
     // The dock's place. A change of width glides smoothly, always around the centre.
@@ -614,46 +624,7 @@ public class HomeScreen extends FrameLayout {
 
     View tile(final String p, String label, int w, int h, final int where, final String folder) {
         if (where == DOCK && !p.startsWith(Folders.FOLDER_PREFIX)) return personal.appTile(p, label);
-        FrameLayout t = focusTile(32, 1.04f);
-        LinearLayout col = new LinearLayout(ctx);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER);
-        ImageView icon = new ImageView(ctx);
-        String logo = LOGOS.get(p);
-        if (logo != null) {
-            icon.setImageBitmap(logo(logo));
-            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            col.addView(icon, new LinearLayout.LayoutParams(px(150), px(78)));
-        } else {
-            try { icon.setImageDrawable(pm.getApplicationIcon(p)); } catch (PackageManager.NameNotFoundException ignored) {}
-            icon.setColorFilter(grey());
-            icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            rounded(icon, 20);
-            col.addView(icon, new LinearLayout.LayoutParams(px(82), px(82)));
-        }
-        TextView name = new TextView(ctx);
-        style(name, 32, medium);
-        name.setSingleLine();
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        name.setText(label);
-        name.setGravity(Gravity.CENTER);
-        name.setMaxWidth(px(w - 36));
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
-        nlp.topMargin = px(22);
-        col.addView(name, nlp);
-        t.addView(col, new FrameLayout.LayoutParams(-1, -1));
-        if (where == DOCK) {
-            if (look.labelsOnFocus()) { // the name shows only while the tile is selected, and the icon fills the room
-                t.setTag(new Reveal(name, icon));
-            } else if (look.labelsNever()) {
-                name.setVisibility(View.GONE);
-                icon.setScaleX(HIDDEN_LABEL_SCALE);
-                icon.setScaleY(HIDDEN_LABEL_SCALE);
-            }
-        } else if ("off".equals(prefs.getString("drawer_labels", "on"))) {
-            name.setVisibility(View.GONE); // app drawer, folders and pickers
-        }
-
+        FrameLayout t = personal.libraryTile(p,label,w,h);
         t.setOnClickListener(v -> {
             if (where == PICK) { // choosing apps for a folder: this one goes in
                 folders.pickApp(p, folder);
@@ -861,7 +832,6 @@ public class HomeScreen extends FrameLayout {
         }
         items.add(L.t("Hide app"));
         actions.add(() -> hideApp(p));
-        startWiggle(anchor);
         menu(anchor, items.toArray(new String[0]), which -> actions.get(which).run());
     }
 
@@ -1029,15 +999,15 @@ public class HomeScreen extends FrameLayout {
     }
 
     void openDrawer(View anchor) {
-        showGrid(L.t("Apps"), L.t("Hold OK or press Menu to add an app to Home"), installed(), DRAWER, null, anchor);
+        showGrid("All apps", "Press OK to open  ·  Hold OK or Menu for options", installed(), DRAWER, null, anchor);
     }
 
     View gridTile(GridLayout grid, String p, String label, int where, String folder) {
-        View t = tile(p, label, 270, 196, where, folder);
+        View t = tile(p, label, 264, 202, where, folder);
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-        lp.width = px(270);
-        lp.height = px(196);
-        lp.setMargins(px(5), px(5), px(5), px(5));
+        lp.width = px(264);
+        lp.height = px(202);
+        lp.setMargins(px(12), px(12), px(12), px(12));
         grid.addView(t, lp);
         return t;
     }
@@ -1057,36 +1027,33 @@ public class HomeScreen extends FrameLayout {
     // A full screen grid of apps: the app drawer, or the inside of a folder.
     void showGrid(String titleText, String hintText, Map<String, String> apps, int where, String folder, View anchor) {
         FrameLayout layer = new FrameLayout(ctx);
-        layer.addView(new GlassView(this, 0, 0xA6000000), new FrameLayout.LayoutParams(-1, -1));
+        layer.setClipChildren(false);
+        layer.setClipToPadding(false);
+        layer.addView(new AmbientBackdrop(this,true), new FrameLayout.LayoutParams(-1,-1));
         TextView title = new TextView(ctx);
         style(title, 48, semibold);
         title.setText(titleText);
-        layer.addView(title, at(140, 64, -2, -2));
+        layer.addView(title, at(108, 64, -2, -2));
         TextView hint = new TextView(ctx);
         style(hint, 24, medium);
         hint.setAlpha(0.6f);
         hint.setText(hintText);
-        layer.addView(hint, at(140, 136, -2, -2));
+        layer.addView(hint, at(110, 132, -2, -2));
 
         ScrollView sv = new ScrollView(ctx);
         sv.setVerticalScrollBarEnabled(false);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         sv.setClipToPadding(false);
-        sv.setPadding(px(110), px(20), px(110), px(80));
+        sv.setClipChildren(true);
+        sv.setPadding(px(96), px(24), px(96), px(80));
         GridLayout grid = new GridLayout(ctx);
         grid.setClipChildren(false);
+        grid.setClipToPadding(false);
         grid.setColumnCount(6);
         View first = null;
-        List<String> recent = new ArrayList<>();
-        if (where == DRAWER && "on".equals(prefs.getString("recent", "on"))) {
-            for (String r : prefs.getString("recent_apps", "").split(",")) if (apps.containsKey(r) && recent.size() < 6) recent.add(r);
-        }
-        if (!recent.isEmpty()) gridHeader(grid, L.t("Recently used"));
-        for (String r : recent) {
-            View t = gridTile(grid, r, apps.get(r), where, folder);
-            if (first == null) first = t;
-        }
-        if (!recent.isEmpty()) gridHeader(grid, L.t("All apps"));
+        TextView count = new TextView(ctx);
+        style(count,24,medium);count.setText(apps.size()+" apps");count.setGravity(Gravity.RIGHT);count.setAlpha(.75f);
+        layer.addView(count,at(1500,88,310,44));
         for (Map.Entry<String, String> a : apps.entrySet()) {
             View t = gridTile(grid, a.getKey(), a.getValue(), where, folder);
             if (first == null) first = t;
@@ -1103,7 +1070,8 @@ public class HomeScreen extends FrameLayout {
         }
         sv.addView(grid);
         FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(-1, -1);
-        slp.topMargin = px(190);
+        slp.topMargin = px(205);
+        slp.bottomMargin = px(72);
         layer.addView(sv, slp);
         openLayer(layer, anchor, first);
     }

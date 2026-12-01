@@ -40,7 +40,7 @@ final class GlassView extends FrameLayout {
     @Override
     protected void onDraw(Canvas c) {
         rect.set(0, 0, getWidth(), getHeight());
-        if (s.wall.blur != null) {
+        if (s.wall.blur != null && !"gradient".equals(s.prefs.getString("bg_source","gradient"))) {
             if (shaderFor != s.wall.blur) {
                 photo.setShader(new BitmapShader(s.wall.blur, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
                 shaderFor = s.wall.blur;

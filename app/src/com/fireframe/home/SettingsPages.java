@@ -69,7 +69,7 @@ final class SettingsPages {
     };
     static final Setting[] BACKGROUND_SETTINGS = {
         new Setting("bg_source", "Wallpaper source", "all", new String[] {"gradient", "all", "builtin", "photos", "wiki", "nasa"},
-                new String[] {"Midnight blue", "All", "Built-in", "My photos", "Wikimedia daily", "NASA daily"}),
+                new String[] {"Adaptive color", "All", "Built-in", "My photos", "Wikimedia daily", "NASA daily"}),
         new Setting("slide", "Slideshow", "0", SLIDE_VALUES, new String[] {"Off", "1 min", "5 min", "15 min", "1 hour"}),
     };
     static final Setting[] NIGHT_SETTINGS = {
