@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[] {0xFF030507, 0xFF152D49}));
         android.widget.ImageView logo = new android.widget.ImageView(this);
-        logo.setImageResource(getResources().getIdentifier("profile_avatar", "drawable", getPackageName()));
+        logo.setImageResource(getResources().getIdentifier("launcher_icon", "drawable", getPackageName()));
         android.widget.FrameLayout.LayoutParams image = new android.widget.FrameLayout.LayoutParams(screen.px(230), screen.px(230), android.view.Gravity.CENTER);
         splash.addView(logo, image);
         screen.addView(splash, new android.widget.FrameLayout.LayoutParams(-1, -1));

@@ -84,8 +84,8 @@ public class HomeWatcher extends Service {
         // Keeps the watcher alive when memory is short, which on a Fire TV Stick it usually is.
         startForeground(1, new Notification.Builder(this)
                 .setSmallIcon(getApplicationInfo().icon)
-                .setContentTitle("FireFrame")
-                .setContentText("Keeps the Home button on FireFrame")
+                .setContentTitle("FireExtinguisher")
+                .setContentText("Keeps the Home button on FireExtinguisher")
                 .setPriority(Notification.PRIORITY_MIN)
                 .build());
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -102,8 +102,8 @@ public class HomeWatcher extends Service {
         f.addAction("com.amazon.tv.launcher.HOME_PRESSED");
         f.addAction("amazon.intent.action.HOME_PRESSED");
         registerReceiver(homePressed, f);
-        new Thread(this::readEvents, "FireFrame events").start();
-        new Thread(this::readKeys, "FireFrame keys").start();
+        new Thread(this::readEvents, "FireExtinguisher events").start();
+        new Thread(this::readKeys, "FireExtinguisher keys").start();
     }
 
     @Override

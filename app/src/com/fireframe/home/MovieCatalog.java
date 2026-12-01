@@ -66,14 +66,14 @@ final class MovieCatalog {
                                 .put("art",target.exists()?file:""));
                     }catch(Exception ignored) { }
                 }
-                android.util.Log.i("FireFrameCatalog","Loaded "+list.length()+" movie listings");
+                android.util.Log.i("FireExtinguisherCatalog","Loaded "+list.length()+" movie listings");
                 prefs(app).edit().putString("catalog_movies",list.toString()).putLong("catalog_at",System.currentTimeMillis()).apply();
                 java.util.Set<String> keep=new java.util.HashSet<>();
                 for(int i=0;i<list.length();i++)keep.add(list.optJSONObject(i).optString("art"));
                 File[] files=app.getFilesDir().listFiles();
                 if(files!=null)for(File f:files)if(f.getName().startsWith("catalog-")&&!keep.contains(f.getName()))f.delete();
             }
-            if(!errors.isEmpty())android.util.Log.w("FireFrameCatalog",android.text.TextUtils.join("; ",errors));
+            if(!errors.isEmpty())android.util.Log.w("FireExtinguisherCatalog",android.text.TextUtils.join("; ",errors));
             prefs(app).edit().putString("catalog_status",movies.isEmpty()?"Catalog unavailable. Try again shortly.":errors.isEmpty()?"":"Some provider listings are unavailable.")
                     .putBoolean("catalog_from_cache",movies.isEmpty()).putString("catalog_diagnostic",android.text.TextUtils.join("; ",errors)).apply();
             List<Runnable> callbacks;
@@ -84,7 +84,7 @@ final class MovieCatalog {
     static byte[] read(String address,int limit) throws Exception {
         HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();
         c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent","Mozilla/5.0 (Android TV) FireFramePersonal/1.3");
+        c.setRequestProperty("User-Agent","Mozilla/5.0 (Android TV) FireExtinguisher/1.3");
         try {
             int code=c.getResponseCode();if(code!=200)throw new java.io.IOException("HTTP "+code);
             try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()) {

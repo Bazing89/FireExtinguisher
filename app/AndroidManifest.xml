@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.fireframe.personal" android:versionCode="10" android:versionName="1.4.0-personal.1">
+    package="com.fireframe.personal" android:versionCode="11" android:versionName="1.4.1">
     <uses-sdk android:minSdkVersion="22" android:targetSdkVersion="34" />
     <!-- Android 11+ only shows a launcher the apps it asks for. -->
     <queries>
@@ -25,7 +25,7 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <application android:name="com.fireframe.home.FireFrameApp" android:label="FireFrame Personal" android:icon="@drawable/profile_avatar" android:banner="@drawable/personal_banner"
+    <application android:name="com.fireframe.home.FireFrameApp" android:label="FireExtinguisher" android:icon="@drawable/launcher_icon" android:banner="@drawable/launcher_banner"
         android:allowBackup="false" android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <activity android:name="com.fireframe.home.MainActivity"
@@ -59,7 +59,7 @@
              FireFrame whenever it opens. Turned on by fireframe.sh install, off by fireframe.sh undo. -->
         <service android:name="com.fireframe.home.HomeService"
             android:exported="true"
-            android:label="FireFrame Home button"
+            android:label="FireExtinguisher Home button"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

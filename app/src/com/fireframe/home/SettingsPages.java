@@ -308,7 +308,7 @@ final class SettingsPages {
     // the 5 seconds after Home. entry gets the text on OK; it calls close when it's done.
     void openTextEntry(View returnFocus, String titleText, String initial, final Entry entry) {
         if (!(s.ctx instanceof Activity)) {
-            Toast.makeText(s.ctx, L.t("Open FireFrame from the app list to type text."), Toast.LENGTH_LONG).show();
+            Toast.makeText(s.ctx, L.t("Open FireExtinguisher from the app list to type text."), Toast.LENGTH_LONG).show();
             return;
         }
         final FrameLayout layer = new FrameLayout(s.ctx);

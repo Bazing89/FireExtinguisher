@@ -45,7 +45,7 @@ final class PersonalHome {
         image.setOutlineProvider(new ViewOutlineProvider(){@Override public void getOutline(View v,Outline o){o.setOval(0,0,v.getWidth(),v.getHeight());}});
         image.setClipToOutline(true);avatar.addView(image,new FrameLayout.LayoutParams(s.px(76),s.px(76),Gravity.CENTER));
         avatar.setOnClickListener(v->s.openSettingsMenu(v));s.base.addView(avatar,s.at(72,46,98,98));profile=avatar;
-        s.base.addView(text("Your space",36,0xFFF2F5FF),s.at(194,62,800,50));
+        s.base.addView(text("FireExtinguisher",36,0xFFF2F5FF),s.at(194,62,800,50));
         s.base.addView(text("Movies and apps, all in one place.",21,0xFFACBBD3),s.at(196,116,1000,34));
         s.imageBtn.setVisibility(View.GONE);
         badge=text("DISCOVER SOMETHING NEW",20,0xFFBDD0FF);badge.setLetterSpacing(.12f);s.base.addView(badge,s.at(112,184,1600,32));

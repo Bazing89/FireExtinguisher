@@ -329,7 +329,7 @@ public class HomeService extends AccessibilityService {
             if (!safeToasted) {
                 safeToasted = true;
                 android.widget.Toast.makeText(this,
-                        L.t("FireFrame is paused after repeated crashes. Open it from the app list to turn it back on."),
+                        L.t("FireExtinguisher is paused after repeated crashes. Open it from the app list to turn it back on."),
                         android.widget.Toast.LENGTH_LONG).show();
             }
             return;

@@ -31,7 +31,8 @@ final class AppVisuals {
         Integer cached = colors.get(pkg);
         if (cached != null) return cached;
         int accent;
-        if (pkg.contains("netflix")) accent=0xFFFF344F;
+        if (pkg.equals(context.getPackageName())) accent=0xFFFF654B;
+        else if (pkg.contains("netflix")) accent=0xFFFF344F;
         else if (pkg.contains("youtube")) accent=0xFFFF484F;
         else if (pkg.equals("com.app.mlounge")) accent=0xFFAA70FF;
         else if (pkg.contains("firebat") || pkg.contains("amazonvideo")) accent=0xFF16B9EE;

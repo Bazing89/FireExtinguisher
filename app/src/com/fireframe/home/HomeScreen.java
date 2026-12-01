@@ -389,7 +389,7 @@ public class HomeScreen extends FrameLayout {
         look.applyNight();
         look.applyClockSize();
         tick.run();
-        Updater.check(ctx, () -> showCaption(String.format(L.t("FireFrame %s is out. Update it from Settings, top right."), Updater.available(ctx))));
+        Updater.check(ctx, () -> showCaption(String.format(L.t("FireExtinguisher %s is out. Update it from Settings, top right."), Updater.available(ctx))));
         if (reset) while (!layers.isEmpty()) closeLayer();
         if (!wall.wallpaperKey().equals(wall.shownWallpaper) || wall.seenPhotoVersion != Wallpapers.photoVersion) wall.showWallpaper(wall.wallpaperKey());
         personal.refresh();
@@ -460,7 +460,7 @@ public class HomeScreen extends FrameLayout {
         for (String cat : new String[] {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
             for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
                 String p = r.activityInfo.packageName;
-                if (!p.equals(ctx.getPackageName()) && !HIDDEN.contains(p) && !labels.containsKey(p))
+                if ((!HIDDEN.contains(p) || p.equals(ctx.getPackageName())) && !labels.containsKey(p))
                     labels.put(p, r.activityInfo.applicationInfo.loadLabel(pm).toString());
             }
         }
@@ -472,6 +472,8 @@ public class HomeScreen extends FrameLayout {
     }
 
     List<String> dockApps(Map<String, String> apps) {
+        apps = new LinkedHashMap<>(apps);
+        apps.remove(ctx.getPackageName()); // the launcher belongs in All Apps, not its own recent-app dock
         List<String> out = personal.recentApps(apps);
         String saved = prefs.getString("dock", null);
         if (saved != null) {
@@ -598,6 +600,12 @@ public class HomeScreen extends FrameLayout {
     }
 
     void launch(final String p, String label) {
+        if (p.equals(ctx.getPackageName())) {
+            while (!layers.isEmpty()) closeLayer();
+            PersonalHome.focusZone = "dock";lastDock = 0;
+            if (dockRow.getChildCount()>0) dockRow.getChildAt(0).requestFocus();
+            return;
+        }
         noteRecent(p);
         // The Appstore's screens are Amazon's launcher on Fire OS 7: leave them alone until Home.
         if (p.equals(HomeService.APPSTORE)) {
@@ -921,7 +929,7 @@ public class HomeScreen extends FrameLayout {
         boolean amazon = isInstalled(HomeService.AMAZON_HOME);
         final List<String> items = new ArrayList<>();
         final List<Runnable> actions = new ArrayList<>();
-        items.add(L.t("FireFrame settings"));
+        items.add(L.t("FireExtinguisher settings"));
         actions.add(() -> settings.openSettings(anchor));
         items.add(L.t(amazon ? "Fire TV settings" : "TV settings"));
         actions.add(() -> {
@@ -942,9 +950,9 @@ public class HomeScreen extends FrameLayout {
         }
         final String update = Updater.available(ctx);
         if (update != null) {
-            items.add(String.format(L.t("Update to FireFrame %s"), update));
+            items.add(String.format(L.t("Update to FireExtinguisher %s"), update));
             actions.add(() -> {
-                showCaption(String.format(L.t("Downloading FireFrame %s…"), update));
+                showCaption(String.format(L.t("Downloading FireExtinguisher %s…"), update));
                 Updater.install(ctx, () -> showCaption(L.t("Couldn't download the update. Check the Wi-Fi and try again.")));
             });
         }

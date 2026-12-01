@@ -136,15 +136,15 @@ public class Updater extends BroadcastReceiver {
             // minSdk or ABI, so it gets the generic message.)
             boolean otherKey = status == PackageInstaller.STATUS_FAILURE_CONFLICT;
             String text = otherKey
-                    ? L.t("This FireFrame was signed by someone else, so Android can't update it from the releases. Install the release APK once, or build and publish your own.")
-                    : String.format(L.t("FireFrame couldn't update: %s"), i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+                    ? L.t("This FireExtinguisher was signed by someone else, so Android can't update it from the releases. Install the release APK once, or build and publish your own.")
+                    : String.format(L.t("FireExtinguisher couldn't update: %s"), i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
             Toast.makeText(c, text, Toast.LENGTH_LONG).show();
         }
     }
 
     static InputStream open(String url) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
-        h.setRequestProperty("User-Agent", "FireFrame"); // GitHub's API requires one
+        h.setRequestProperty("User-Agent", "FireExtinguisher"); // GitHub's API requires one
         h.setConnectTimeout(15000);
         h.setReadTimeout(30000);
         if (h.getResponseCode() != 200) throw new Exception("HTTP " + h.getResponseCode());

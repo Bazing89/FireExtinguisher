@@ -132,7 +132,7 @@ do_install() {
     tv am force-stop $PKG # READ_LOGS takes effect on the next start
   fi
   tv am start -n $PKG/com.fireframe.home.MainActivity >/dev/null 2>&1
-  echo "FireFrame is on the TV. Press Home on the remote to check it comes back."
+  echo "FireExtinguisher is on the TV. Press Home on the remote to check it comes back."
 }
 
 case "$CMD" in
@@ -167,10 +167,10 @@ setup)
     done
   }
 
-  say "FireFrame setup. Every step says what an option does. Enter skips a step and changes nothing."
+  say "FireExtinguisher setup. Every step says what an option does. Enter skips a step and changes nothing."
   compat
   if ! tv pm list packages "$PKG" | grep -q -x "package:$PKG"; then
-    yes "FireFrame is not on this TV yet. Install it now?" y && do_install || exit 0
+    yes "FireExtinguisher is not on this TV yet. Install it now?" y && do_install || exit 0
   fi
 
   say "PART 1: Amazon's built-in apps. Nothing is deleted; apps are only turned off, and 'undo' turns them back on."
@@ -205,7 +205,7 @@ setup)
     say "Nothing selected: Amazon's apps stay as they are."
   fi
 
-  say "PART 2: FireFrame's own settings. Everything can be changed later in FireFrame's Settings (top right)."
+  say "PART 2: FireExtinguisher's own settings. Everything can be changed later in FireFrame's Settings (top right)."
   pick lang "Language" "The language of FireFrame's menus. Default: Auto (follows the TV)." auto=Auto en=English de=Deutsch
   pick clock "Clock" "12 or 24 hours. Default: Auto." auto=Auto 12="12-hour" 24="24-hour"
   pick date "Date" "Shows today's date under the clock. Default: off." off=Off on=On
