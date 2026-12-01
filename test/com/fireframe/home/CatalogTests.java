@@ -27,6 +27,10 @@ public class CatalogTests {
         StringBuilder many=new StringBuilder();for(int i=0;i<9;i++)many.append(four("Film "+i,"film-movie-"+i+"/","2026"));
         check("Exactly five maximum",CatalogParser.merge(CatalogParser.parse(many.toString(),"https://example.test/","4KHDHub"),first,5).size()==5);
         check("Publication order retained even for old films",CatalogParser.parse(four("Old Film","old-movie-1/","1991"),"https://example.test/","4KHDHub").get(0).year.equals("1991"));
+        check("Synopsis ignores review and title label",SynopsisParser.parse("<div class='kno-rdesc'><span><em>Film (2026): </em></span>A story &amp; adventure.</div><div class='kno-rdesc'>Review</div>").equals("A story & adventure."));
+        check("4k visible synopsis",SynopsisParser.parse("<p class='mt-4'>A family reunion.</p>").equals("A family reunion."));
+        check("No invented synopsis from SEO",SynopsisParser.parse("<meta name='description' content='Download Film'>").isEmpty());
+        check("Metadata domain restricted",SynopsisParser.allowed("https://new17.hdhub4u.cl/film/")&&!SynopsisParser.allowed("https://hdhub4u.cl.evil.test/film/")&&!SynopsisParser.allowed("http://4khdhub.one/film/"));
         System.out.println("Catalog checks passed");
     }
 }

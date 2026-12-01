@@ -1,10 +1,19 @@
 ## FireExtinguisher — personal UI fork
 
-This fork of FireFrame installs as **FireExtinguisher** (`com.fireframe.personal`) alongside upstream FireFrame. The redesigned layout has the cleaned white-background avatar at top left, 12-hour time and day/month/date at top right, selected-film details above a fixed row of five fully visible posters, and a labeled dock of six recently used apps plus All Apps and Settings. Focus effects stay inside padded card slots so selected corners cannot be cropped by a carousel viewport. The background transitions to the selected app’s brand color or icon palette; movie focus uses a color from its poster. All Apps is a single alphabetical grid of launchable apps with original-color icons and clear labels, with no repeated recent-app section. Native icons are rendered into a small shared cache, and background colors animate without reloading wallpaper images.
+This fork of FireFrame installs as **FireExtinguisher** (`com.fireframe.personal`) alongside upstream FireFrame. Version **1.5.0** uses the approved clean home layout:
 
-**New on providers** reads catalog listing metadata from HDHub and 4KHDHub, filters out series, trailers and events, combines duplicate title/year pairs, and alternates each site's listing order to select five movies. These are newly listed uploads, not a claim about theatrical release order or popularity. It fetches listing pages and poster images only; it does not resolve download/stream links. Selecting a card opens CinemaHQ; search for the displayed title there because that app does not advertise a title deep link. No viewing progress is invented.
+- A circular profile icon at top left, with no adjacent name or slogan.
+- A 12-hour clock and day/month/date at top right.
+- Film year, a large title, genre when available, and a short synopsis on the left.
+- A horizontally scrollable row of five movie posters on the right. A gold rounded outline marks the selected film, and its details update as focus moves. The row stays clipped to its own panel so the last posters cannot cover the description. Padded card slots keep selected corners and shadows visible.
+- A compact icon-only dock containing six recently used apps, followed by All Apps and Settings. App focus smoothly changes the background to the app’s brand color or icon palette; movie focus uses a subdued black-to-blue background.
+- An alphabetical All Apps grid with original-color icons and labels, including FireExtinguisher itself. Its own tile returns Home and is excluded from the recent-app dock.
 
-The catalog and resized posters are cached locally and refreshed every six hours. If one source fails, the other still works; if both fail, the last good catalog remains visible. An initial failure shows an honest unavailable state. Provider website changes can require parser updates. Usage access orders app icons; the playback notification listener is removed and is no longer needed. Weather, remote wallpapers and automatic update checks remain off by default. The updater points at this fork.
+![FireExtinguisher 1.5.0: selected film description on the left, scrollable posters on the right, and icon-only app dock](docs/fireextinguisher-home.png)
+
+**New movies** reads catalog listing metadata from HDHub and 4KHDHub, filters out series, trailers and events, combines duplicate title/year pairs, and alternates each site's listing order to select five movies. These are newly listed uploads, not a claim about theatrical release order or popularity. The app fetches listing pages, poster images, and visible synopsis text from catalog detail pages; it does not resolve download or stream links. Selecting a card opens CinemaHQ; search for the displayed title there because that app does not advertise a title deep link. The shelf is discovery content, not Prime Video or Netflix watch history, and no viewing progress is invented.
+
+The catalog, synopses and resized posters are cached locally and refreshed every six hours when the launcher is shown. The first refresh after upgrading also adds descriptions to the older cache. A failed description request preserves an existing cached synopsis; missing descriptions are omitted. If one listing source fails, the other still works; if both fail, the last good catalog remains visible. An initial failure shows an unavailable state. Provider website changes can require parser updates. Usage access orders app icons; a playback notification listener is no longer needed. Weather, remote wallpapers and automatic update checks remain off by default. The updater points at this fork.
 
 `./build.sh` builds with your local signing key. `./fireframe.sh install <ip>` installs Personal, enables usage access, and disables the original FireFrame to avoid competing Home-button watchers. No streaming apps are disabled. `./fireframe.sh personal-undo <ip>` disables Personal, removes its usage/listener access, and restores the original FireFrame if it was enabled before installation. Keep `key.jks` private for updates. Build and pure Java parser checks: `./build.sh` and `./test.sh`.
 
@@ -15,6 +24,8 @@ Launcher assets were generated with the built-in imagegen tool. Icon prompt: a c
 Avatar: edited with the built-in imagegen tool from the supplied image. Prompt: preserve the black faceless glitch silhouette and cyan/magenta details, remove watermark and pencil badge, and replace the entire backdrop with pure white. Asset: `app/res/drawable/profile_avatar.png`.
 
 ---
+
+The original upstream FireFrame documentation follows; its screenshots and feature descriptions describe the upstream layout. The personal fork’s current UI is documented above.
 
 <div align="center">
 

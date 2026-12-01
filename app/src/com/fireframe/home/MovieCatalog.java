@@ -30,7 +30,7 @@ final class MovieCatalog {
     }
     static synchronized void refresh(Context c,Runnable done) {
         Context app=c.getApplicationContext();long now=System.currentTimeMillis();
-        if(now-prefs(app).getLong("catalog_at",0)<FRESH && items(app).length()>0)return;
+        if(prefs(app).getInt("catalog_schema",0)==2 && now-prefs(app).getLong("catalog_at",0)<FRESH && items(app).length()>0)return;
         if(fetching) {if(waiting.size()<8)waiting.add(done);return;}
         if(now-attempted<60000)return;
         attempted=now;fetching=true;waiting.add(done);
@@ -43,7 +43,7 @@ final class MovieCatalog {
             catch(Exception e){errors.add("4KHDHub: "+e.getClass().getSimpleName());}
             List<CatalogParser.Movie> movies=CatalogParser.merge(hd,four,5);
             if(!movies.isEmpty()) {
-                JSONArray list=new JSONArray();
+                JSONArray list=new JSONArray(),previous=items(app);
                 for(CatalogParser.Movie m:movies) {
                     try {
                         String file="catalog-"+Integer.toHexString(m.poster.hashCode())+".jpg";
@@ -61,13 +61,22 @@ final class MovieCatalog {
                                 }
                             }catch(Exception|OutOfMemoryError ignored) { }
                         }
-                        list.put(new JSONObject().put("title",m.title).put("year",m.year).put("source",m.source)
+                        String overview="";
+                        for(int i=0;i<previous.length();i++) {
+                            JSONObject old=previous.optJSONObject(i);
+                            if(old!=null&&m.title.equals(old.optString("title"))&&m.year.equals(old.optString("year")))overview=old.optString("overview");
+                        }
+                        if(SynopsisParser.allowed(m.page))try {
+                            String fresh=SynopsisParser.parse(new String(read(m.page,2500000),"UTF-8"));
+                            if(!fresh.isEmpty())overview=fresh;
+                        }catch(Exception ignored) { }
+                        list.put(new JSONObject().put("overview",overview).put("title",m.title).put("year",m.year).put("source",m.source)
                                 .put("genres",m.genres).put("page",m.page).put("poster",m.poster)
                                 .put("art",target.exists()?file:""));
                     }catch(Exception ignored) { }
                 }
                 android.util.Log.i("FireExtinguisherCatalog","Loaded "+list.length()+" movie listings");
-                prefs(app).edit().putString("catalog_movies",list.toString()).putLong("catalog_at",System.currentTimeMillis()).apply();
+                prefs(app).edit().putString("catalog_movies",list.toString()).putLong("catalog_at",System.currentTimeMillis()).putInt("catalog_schema",2).apply();
                 java.util.Set<String> keep=new java.util.HashSet<>();
                 for(int i=0;i<list.length();i++)keep.add(list.optJSONObject(i).optString("art"));
                 File[] files=app.getFilesDir().listFiles();

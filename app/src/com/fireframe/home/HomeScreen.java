@@ -502,7 +502,7 @@ public class HomeScreen extends FrameLayout {
     // Dock size, in the 1920x1080 layout. Compact fits a seventh app on the dock.
     boolean compact() { return "compact".equals(prefs.getString("dock_size", "normal")); }
     int tileW() { return compact() ? 132 : 148; }
-    int tileH() { return 132; }
+    int tileH() { return 112; }
 
     void saveDock() {
         // Hidden apps aren't in the shown dock, but they keep a place in the saved one: shown again, they are back on the dock.
