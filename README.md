@@ -24,7 +24,7 @@ Paste the following into Codex, Claude Code, or another assistant that can use y
 ```text
 Install FireExtinguisher from this fork, using the complete personal UI:
 https://github.com/Bazing89/FireFrame
-Branch: codex/ui-customization
+Branch: main
 
 Optional information:
 - Computer operating system: <macOS / Linux / Windows / discover it>
@@ -52,7 +52,7 @@ network, not addresses copied from a previous installation.
    About seven times, then enable ADB debugging under Developer Options.
 
 3. Clone https://github.com/Bazing89/FireFrame and check out
-   codex/ui-customization, or reuse a suitable checkout without overwriting
+   main, or reuse a suitable checkout without overwriting
    local work. Read README.md, build.sh, test.sh, and fireframe.sh. Use this
    fork's source, package com.fireframe.personal, and FireExtinguisher branding.
    Do not install upstream FireFrame or assume an existing APK is current.
